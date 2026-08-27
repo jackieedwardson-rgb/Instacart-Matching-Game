@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Retailer Partnerships — Matching Activity</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f4f4f0;
+      color: #1a1a18;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      max-width: 860px;
+      margin: 0 auto 2rem;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a18;
+    }
+
+    .logo svg { width: 28px; height: 28px; }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a18;
+      margin-left: auto;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 860px;
+      margin: 0 auto;
+      border: 0.5px solid #e0ddd6;
+    }
+
+    .instructions {
+      font-size: 14px;
+      color: #6b6b67;
+      margin-bottom: 1.5rem;
+      line-height: 1.6;
+    }
+
+    .match-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 600px) {
+      .match-cols { grid-template-columns: 1fr; }
+    }
+
+    .col-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: #9a9a96;
+      margin-bottom: 10px;
+    }
+
+    .term-card {
+      background: #f9f8f5;
+      border: 1px solid #d8d5ce;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a18;
+      cursor: grab;
+      user-select: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .term-card:hover { border-color: #43b077; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .term-card:active { cursor: grabbing; }
+    .term-card.dragging { opacity: 0.35; }
+
+    .def-slot {
+      background: #fafaf8;
+      border: 1.5px dashed #c8c5be;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      min-height: 48px;
+      font-size: 13px;
+      color: #6b6b67;
+      line-height: 1.6;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .def-slot.over { border-color: #43b077; background: #f0faf5; }
+    .def-slot.correct { border-color: #43b077; background: #f0faf5; border-style: solid; }
+    .def-slot.incorrect { border-color: #e04e2f; background: #fef2ee; border-style: solid; }
+
+    .dropped-term {
+      display: inline-block;
+      background: #e8f7ef;
+      color: #1a6b44;
+      border: 1px solid #a8dfc0;
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    .dropped-term:hover { background: #f9f8f5; color: #1a1a18; border-color: #c8c5be; }
+
+    .def-text { color: #6b6b67; font-size: 13px; }
+
+    .feedback {
+      font-size: 12px;
+      margin-top: 4px;
+    }
+    .feedback.ok { color: #1a6b44; }
+    .feedback.no { color: #c0392b; }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 0.5rem;
+    }
+
+    button {
+      padding: 9px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid #c8c5be;
+      background: #fff;
+      color: #1a1a18;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    button:hover { background: #f4f4f0; border-color: #a8a5a0; }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: #43b077;
+      color: #fff;
+      border-color: #43b077;
+    }
+
+    button.primary:hover { background: #389e67; border-color: #389e67; }
+
+    .score-msg {
+      font-size: 14px;
+      font-weight: 500;
+      color: #1a1a18;
+    }
+
+    .progress {
+      font-size: 13px;
+      color: #9a9a96;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="20" fill="#43b077"/>
+      <path d="M20 8 L20 26 M14 14 L20 8 L26 14" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="20" cy="30" rx="5" ry="4" fill="#f97316"/>
+    </svg>
+    Customer Experience
+  </div>
+  <h1>Unique Retailer Partnerships</h1>
+</header>
+
+<div class="card">
+  <p class="instructions">Drag each business line on the left to match it with the correct definition on the right. Click a placed term to return it to the list.</p>
+  <div class="progress" id="progress-msg">0 of 6 matched</div>
+  <div class="match-cols">
+    <div>
+      <div class="col-label">Business lines</div>
+      <div id="terms-col"></div>
+    </div>
+    <div>
+      <div class="col-label">Definitions</div>
+      <div id="defs-col"></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="checkAnswers()">Check answers</button>
+    <button onclick="resetActivity()">Reset</button>
+    <span class="score-msg" id="score-msg"></span>
+  </div>
+</div>
+
+<script>
+const pairs = [
+  { term: "Marketplace", def: "Order through Instacart.com or the app." },
+  { term: "Storefront", def: "Instacart powers the retailer's online grocery shopping experience." },
+  { term: "Connect", def: "Retailer owns the online shopping experience; Instacart's shoppers shop and deliver." },
+  { term: "Storefront Pro", def: "Retailer owns the online shopping experience with enhanced features; Instacart's shoppers shop and deliver." },
+  { term: "Last Mile Delivery", def: "Retailer only needs Instacart to pick up the order from the store and deliver it to the customer." },
+  { term: "Direct to Consumer (DTC)", def: "Instacart partners with select retailers to provide DTC product offerings." }
+];
+
+let draggedTerm = null;
+let placements = {};
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function updateProgress() {
+  const count = Object.keys(placements).length;
+  document.getElementById('progress-msg').textContent = `${count} of ${pairs.length} matched`;
+}
+
+function buildActivity() {
+  const termsCol = document.getElementById('terms-col');
+  const defsCol = document.getElementById('defs-col');
+  termsCol.innerHTML = '';
+  defsCol.innerHTML = '';
+  placements = {};
+  document.getElementById('score-msg').textContent = '';
+  updateProgress();
+
+  shuffle(pairs.map(p => p.term)).forEach(term => {
+    const el = document.createElement('div');
+    el.className = 'term-card';
+    el.draggable = true;
+    el.textContent = term;
+    el.dataset.term = term;
+    el.addEventListener('dragstart', () => {
+      draggedTerm = term;
+      setTimeout(() => el.classList.add('dragging'), 0);
+    });
+    el.addEventListener('dragend', () => el.classList.remove('dragging'));
+    termsCol.appendChild(el);
+  });
+
+  shuffle(pairs).forEach(pair => {
+    const slot = document.createElement('div');
+    slot.className = 'def-slot';
+    slot.dataset.answer = pair.term;
+
+    const defText = document.createElement('div');
+    defText.className = 'def-text';
+    defText.textContent = pair.def;
+    slot.appendChild(defText);
+
+    slot.addEventListener('dragover', e => { e.preventDefault(); slot.classList.add('over'); });
+    slot.addEventListener('dragleave', () => slot.classList.remove('over'));
+    slot.addEventListener('drop', e => {
+      e.preventDefault();
+      slot.classList.remove('over');
+      if (!draggedTerm) return;
+
+      if (placements[slot.dataset.answer]) returnTermToBank(placements[slot.dataset.answer]);
+
+      const existingSlot = findSlotWithTerm(draggedTerm);
+      if (existingSlot) { delete placements[existingSlot.dataset.answer]; clearSlotTag(existingSlot); }
+
+      placements[slot.dataset.answer] = draggedTerm;
+      renderSlotTag(slot, draggedTerm);
+      removeTermFromBank(draggedTerm);
+      clearFeedback(slot);
+      document.getElementById('score-msg').textContent = '';
+      draggedTerm = null;
+      updateProgress();
+    });
+
+    defsCol.appendChild(slot);
+  });
+}
+
+function renderSlotTag(slot, term) {
+  let tag = slot.querySelector('.dropped-term');
+  if (!tag) {
+    tag = document.createElement('span');
+    tag.className = 'dropped-term';
+    tag.title = 'Click to remove';
+    tag.onclick = () => {
+      const t = placements[slot.dataset.answer];
+      returnTermToBank(t);
+      delete placements[slot.dataset.answer];
+      clearSlotTag(slot);
+      clearFeedback(slot);
+      document.getElementById('score-msg').textContent = '';
+      updateProgress();
+    };
+    slot.insertBefore(tag, slot.firstChild);
+  }
+  tag.textContent = term;
+}
+
+function clearSlotTag(slot) {
+  const tag = slot.querySelector('.dropped-term');
+  if (tag) tag.remove();
+  slot.classList.remove('correct','incorrect');
+  const fb = slot.querySelector('.feedback');
+  if (fb) fb.remove();
+}
+
+function clearFeedback(slot) {
+  slot.classList.remove('correct','incorrect');
+  const fb = slot.querySelector('.feedback');
+  if (fb) fb.remove();
+}
+
+function removeTermFromBank(term) {
+  document.querySelectorAll('.term-card').forEach(el => { if (el.dataset.term === term) el.style.display = 'none'; });
+}
+
+function returnTermToBank(term) {
+  document.querySelectorAll('.term-card').forEach(el => { if (el.dataset.term === term) el.style.display = ''; });
+}
+
+function findSlotWithTerm(term) {
+  for (const [answer, placed] of Object.entries(placements)) {
+    if (placed === term) return document.querySelector(`.def-slot[data-answer="${CSS.escape(answer)}"]`);
+  }
+  return null;
+}
+
+function checkAnswers() {
+  if (Object.keys(placements).length === 0) {
+    document.getElementById('score-msg').textContent = 'Match at least one term first.';
+    return;
+  }
+  let correct = 0;
+  document.querySelectorAll('.def-slot').forEach(slot => {
+    const answer = slot.dataset.answer;
+    const placed = placements[answer];
+    clearFeedback(slot);
+    if (!placed) return;
+    const fb = document.createElement('div');
+    fb.className = 'feedback';
+    if (placed === answer) {
+      slot.classList.add('correct');
+      fb.classList.add('ok');
+      fb.textContent = 'Correct!';
+      correct++;
+    } else {
+      slot.classList.add('incorrect');
+      fb.classList.add('no');
+      fb.textContent = `Not quite — this belongs to: ${answer}`;
+    }
+    slot.appendChild(fb);
+  });
+  document.getElementById('score-msg').textContent = `${correct} of ${pairs.length} correct`;
+}
+
+function resetActivity() { buildActivity(); }
+
+buildActivity();
+</script>
+</body>
+</html>
